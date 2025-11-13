@@ -174,7 +174,10 @@ struct ContentView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        NavigationPopupCard()
+                        NavigationPopupCard(
+                            userLocation: locationManager.location,
+                            destination: destination
+                        )
                             .transition(.asymmetric(
                                 insertion: .move(edge: .trailing).combined(with: .opacity),
                                 removal: .move(edge: .trailing).combined(with: .opacity)
@@ -342,6 +345,9 @@ struct RouteOverlay: UIViewRepresentable {
 }
 
 struct NavigationPopupCard: View {
+    let userLocation: CLLocationCoordinate2D?
+    let destination: CLLocationCoordinate2D?
+    
     var body: some View {
         VStack(spacing: 16) {
             Text("Open in Map")
@@ -391,7 +397,10 @@ struct NavigationPopupCard: View {
                 
                 // Magic Traffic Light
                 Button(action: {
-                    // Open in Magic Traffic Light
+                    // Use destination coordinates if available, otherwise use a default
+                    let lat = destination?.latitude ?? -6.2441
+                    let lng = destination?.longitude ?? 106.7991
+                    runSiriShortcut(latitude: lat, longitude: lng)
                 }) {
                     HStack {
                         ZStack {
@@ -425,6 +434,25 @@ struct NavigationPopupCard: View {
         .background(Color.white)
         .cornerRadius(12)
         .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+    }
+}
+
+func runSiriShortcut(latitude: Double, longitude: Double) {
+    let urlString = "magictrafficlight://route?lat=\(latitude)&lng=\(longitude)"
+
+    if let url = URL(string: urlString) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        print("Siri Shortcut opened successfully with coordinates: \(latitude), \(longitude)")
+        #else
+        UIApplication.shared.open(url) { success in
+            if success {
+                print("Siri Shortcut opened successfully with coordinates: \(latitude), \(longitude)")
+            } else {
+                print("Failed to open Siri Shortcut.")
+            }
+        }
+        #endif
     }
 }
 
